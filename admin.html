@@ -161,6 +161,16 @@
   .catrow{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:15px}
   .catrow .nm{flex:0 0 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .catrow .bar{flex:1;margin:0} .catrow .p{flex:0 0 42px;text-align:left;font-weight:700}
+  .res-mode{display:inline-flex;border:3px solid var(--purple);border-radius:9px;overflow:hidden;margin-bottom:12px}
+  .res-mode button{border:0;background:#fff;color:var(--purple);font:inherit;font-weight:700;padding:6px 20px;cursor:pointer}
+  .res-mode button.on{background:var(--purple);color:#fff}
+  .ptable{width:100%;border-collapse:collapse;font-size:15px;border:3px solid var(--box);border-radius:9px;border-spacing:0;border-collapse:separate;overflow:hidden;background:#fff}
+  .ptable th{text-align:right;color:var(--muted);font-weight:400;font-size:13px;padding:7px 10px;border-bottom:2px solid var(--line);background:#fafafc}
+  .ptable td{padding:10px;border-bottom:1px solid var(--line)}
+  .ptable tr:last-child td{border-bottom:0}
+  .ptable tbody tr{cursor:pointer} .ptable tbody tr:hover{background:var(--soft)}
+  .ptable .sc{font-weight:700;color:var(--purple);text-align:left;white-space:nowrap} .ptable .sc.low{color:var(--bad)}
+  .ptable .nw{white-space:nowrap}
   .qa{border-top:1px solid var(--line);padding:8px 0;font-size:15px;display:flex;gap:8px}
   .qa > div{min-width:0}
   .qa .mk{flex:none;width:22px;font-weight:700}
@@ -190,8 +200,8 @@
 </div>
 <main><nav class="tabs hidden" id="tabs"></nav><div class="panel" id="panel"></div></main>
 
-<script src="settings.js?v=47"></script>
-<script src="demo.js?v=47"></script>
+<script src="settings.js?v=48"></script>
+<script src="demo.js?v=48"></script>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
@@ -333,7 +343,7 @@ function topbar(sub, linkText, linkAct, link2Text, link2Act) {
   $('tbLink2').dataset.act = link2Act || '';
   document.querySelector('.topbar').classList.toggle('two', !!link2Text);
 }
-const TAB_OF = { tests: 'tests', results: 'results', result: 'results', cats: 'lib', subs: 'lib', items: 'lib', media: 'lib', question: 'lib' };
+const TAB_OF = { tests: 'tests', results: 'results', result: 'results', person: 'results', cats: 'lib', subs: 'lib', items: 'lib', media: 'lib', question: 'lib' };
 function renderTabs() {
   const t = draft ? null : TAB_OF[view];
   $('tabs').classList.toggle('hidden', !t);
@@ -349,7 +359,7 @@ function go(v) {
   view = v;
   renderTabs();
   ({ login: renderLogin, tests: renderTests, cats: renderCats, subs: renderSubs, items: renderItems, order: renderOrder,
-     media: renderMediaForm, question: renderQuestionForm, results: renderResults, result: renderResult })[v]();
+     media: renderMediaForm, question: renderQuestionForm, results: renderResults, result: renderResult, person: renderPerson })[v]();
   scrollTo(0, 0);
   if (fromHistory || v === 'login') return;
   const st = { v, cat: curCat, sub: curSub, res: resKey };
@@ -403,11 +413,11 @@ function renderTests() {
         '<button class="ta" data-act="edit"' + d + '><svg><use href="#i-pen"/></svg>עריכה</button></div></div>';
     }).join('') + '</div>' +
     '<div class="actions"><button class="btn" data-act="newTest">הוסף מבחן</button></div>' +
-    '<div class="foot"><span class="muted">גרסה 47 · </span><button data-act="logout">יציאה</button></div>';
+    '<div class="foot"><span class="muted">גרסה 48 · </span><button data-act="logout">יציאה</button></div>';
 }
 
 // ---------- תוצאות: כל ההגשות, ופירוט של הגשה אחת ----------
-let subsList = null, subsErr = '', resQ = '', resQuiz = '', resKey = null;
+let subsList = null, subsErr = '', resQ = '', resQuiz = '', resKey = null, resMode = 'subs', resPerson = null;
 async function loadResults() {
   subsErr = '';
   try {
@@ -464,7 +474,36 @@ function resultDetail(r) {
     (views ? '<div class="group">סרטונים</div>' + views : '') +
     (answers ? '<div class="group">תשובות</div>' + answers : '');
 }
+// לפי עובד: כל ההגשות של אותו שם (רווחים מיותרים לא משנים)
+const normName = s => String(s || '').trim().replace(/\s+/g, ' ');
+function peopleOf(list) {
+  const by = {};
+  for (const r of list) { const n = normName(r.name) || 'ללא שם'; (by[n] = by[n] || []).push(r); }
+  return Object.entries(by).map(([name, subs]) => {
+    const ps = subs.map(pctOf).filter(x => x !== null);
+    return { name, subs, last: subs[0].at, avg: ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null };
+  }).sort((a, b) => (b.last || 0) - (a.last || 0));
+}
+function personRow(pp) {
+  return '<button class="card' + (wide() && pp.name === resPerson ? ' focus' : '') + '" data-act="openPerson" data-name="' + esc(pp.name) +
+    '"><div class="ch-row"><div class="t">' + esc(pp.name) + '<small>' + (pp.subs.length === 1 ? 'מבחן אחד' : pp.subs.length + ' מבחנים') +
+    ' · אחרון ' + fmtWhen(pp.last).split(' · ')[0] + '</small></div>' +
+    '<span class="score' + (pp.avg !== null && pp.avg < 60 ? ' low' : '') + '">' + (pp.avg === null ? '—' : pp.avg + '%') + '</span></div></button>';
+}
+function personDetail(pp) {
+  const d = t => { if (!t) return '—'; const x = new Date(t); return two(x.getDate()) + '.' + two(x.getMonth() + 1) + '.' + x.getFullYear(); };
+  return '<h2>' + esc(pp.name) + '</h2>' +
+    '<dl class="kv"><dt>מבחנים שביצע</dt><dd>' + pp.subs.length + '</dd><dt>ציון ממוצע</dt><dd>' + (pp.avg === null ? '—' : pp.avg + '%') + '</dd>' +
+    '<dt>הגשה אחרונה</dt><dd>' + fmtFull(pp.last) + '</dd></dl>' +
+    '<div class="group">המבחנים שביצע</div>' +
+    '<table class="ptable"><thead><tr><th>מבחן</th><th>תאריך</th><th>משך</th><th style="text-align:left">ציון</th></tr></thead><tbody>' +
+    pp.subs.map(r => { const p = pctOf(r), m = minsOf(r);
+      return '<tr data-act="openResult" data-key="' + esc(r.key) + '"><td>' + esc(quizTitle(r)) + '</td><td class="nw">' + d(r.at) + '</td><td class="nw">' +
+        (m === null ? '—' : m + ' דק׳') + '</td><td class="sc' + (p !== null && p < 60 ? ' low' : '') + '">' + (p === null ? '—' : p + '%') + '</td></tr>'; }).join('') +
+    '</tbody></table><p class="muted" style="font-size:13px">לחיצה על שורה פותחת את המבחן המלא.</p>';
+}
 function paintResultList() {
+  if (resMode === 'people') return paintPeople();
   const list = filteredResults();
   if (wide() && list.length && !list.some(r => r.key === resKey)) resKey = list[0].key;
   $('resList').innerHTML = subsErr ? '<p class="err">' + esc(subsErr) + '</p>' :
@@ -472,10 +511,26 @@ function paintResultList() {
   const pane = $('resPane');
   if (pane) { const r = list.find(x => x.key === resKey); pane.innerHTML = r ? resultDetail(r) : '<div class="pane-empty">בחר הגשה מהרשימה</div>'; }
 }
+function paintPeople() {
+  const ppl = peopleOf(filteredResults());
+  if (wide() && ppl.length && !ppl.some(x => x.name === resPerson)) resPerson = ppl[0].name;
+  $('resList').innerHTML = subsErr ? '<p class="err">' + esc(subsErr) + '</p>' :
+    ppl.length ? ppl.map(personRow).join('') : '<p class="muted">' + ((subsList || []).length ? 'אין עובדים שמתאימים לחיפוש.' : 'עוד אין הגשות.') + '</p>';
+  const pane = $('resPane');
+  if (pane) { const x = ppl.find(y => y.name === resPerson); pane.innerHTML = x ? personDetail(x) : '<div class="pane-empty">בחר עובד מהרשימה</div>'; }
+}
+function renderPerson() {
+  const x = peopleOf(subsList || []).find(y => y.name === resPerson);
+  backbar('תוצאות');
+  $('panel').innerHTML = '<h1><a data-act="backResults">תוצאות</a> <span class="ch">‹</span></h1>' +
+    (x ? '<div class="pane">' + personDetail(x) + '</div>' : '<p class="muted">העובד לא נמצא.</p>');
+}
 async function renderResults() {
   topbar('', '', '');
   const ids = Object.keys(quizzes).sort((a, b) => String(quizzes[a].title).localeCompare(String(quizzes[b].title), 'he'));
   $('panel').innerHTML = '<h1>תוצאות</h1>' +
+    '<div class="res-mode"><button data-act="resMode" data-m="subs"' + (resMode === 'subs' ? ' class="on"' : '') + '>לפי הגשה</button>' +
+    '<button data-act="resMode" data-m="people"' + (resMode === 'people' ? ' class="on"' : '') + '>לפי עובד</button></div>' +
     '<div class="res-filters"><input class="field" id="resQ" placeholder="חיפוש לפי שם עובד" value="' + esc(resQ) + '">' +
     '<select class="field" id="resQuiz"><option value="">כל המבחנים</option>' +
     ids.map(id => '<option value="' + id + '"' + (id === resQuiz ? ' selected' : '') + '>' + esc(quizzes[id].title || 'ללא שם') + '</option>').join('') + '</select>' +
@@ -947,9 +1002,11 @@ document.addEventListener('click', async e => {
     case 'back': history.state && history.length > 1 ? history.back() : go(draft ? 'cats' : 'tests'); break;
     case 'exportResults': exportResults(); break;
     case 'resultsOf': subsList = null; resKey = null; resQuiz = d.id; resQ = ''; go('results'); break;
+    case 'resMode': resMode = d.m; renderResults(); break;
+    case 'openPerson': resPerson = d.name; if (wide()) keepScroll(paintResultList); else go('person'); break;
     case 'openResult':
       resKey = d.key;
-      if (wide()) keepScroll(paintResultList); else go('result');
+      if (wide() && resMode !== 'people') keepScroll(paintResultList); else go('result');
       break;
     case 'delete': del(d.id); break;
     case 'toTests': if (leaveDraft()) go('tests'); break;
