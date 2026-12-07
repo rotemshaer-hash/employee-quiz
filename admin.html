@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ניהול המבחנים — מבנים</title>
+<title>My learning — ניהול</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -26,6 +26,7 @@
           padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
   .avatar{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
   .avatar svg{width:22px;height:22px;fill:var(--purple)}
+  .blogo{height:40px;width:auto;flex:none;display:block}
   .brand{font-weight:700;font-size:20px;color:#666;flex:none}
   .sep{width:1px;height:28px;background:#ddd;flex:none}
   .sub{color:#999;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
@@ -191,8 +192,8 @@
 </svg>
 
 <div class="topbar">
-  <div class="avatar"><svg><use href="#i-user"/></svg></div>
-  <div class="brand">מבנים</div>
+  <img class="blogo" src="mivnim-logo.png?v=49" alt="מבנים">
+  <div class="brand" dir="ltr">My learning</div>
   <div class="sep" id="tbSep"></div>
   <div class="sub" id="tbSub"></div>
   <button class="link hidden" id="tbLink2"></button>
@@ -200,8 +201,8 @@
 </div>
 <main><nav class="tabs hidden" id="tabs"></nav><div class="panel" id="panel"></div></main>
 
-<script src="settings.js?v=48"></script>
-<script src="demo.js?v=48"></script>
+<script src="settings.js?v=49"></script>
+<script src="demo.js?v=49"></script>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
@@ -413,7 +414,7 @@ function renderTests() {
         '<button class="ta" data-act="edit"' + d + '><svg><use href="#i-pen"/></svg>עריכה</button></div></div>';
     }).join('') + '</div>' +
     '<div class="actions"><button class="btn" data-act="newTest">הוסף מבחן</button></div>' +
-    '<div class="foot"><span class="muted">גרסה 48 · </span><button data-act="logout">יציאה</button></div>';
+    '<div class="foot"><span class="muted">גרסה 49 · </span><button data-act="logout">יציאה</button></div>';
 }
 
 // ---------- תוצאות: כל ההגשות, ופירוט של הגשה אחת ----------

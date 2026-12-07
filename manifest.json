@@ -1,7 +1,7 @@
 {
-  "name": "ניהול המבחנים — מבנים",
-  "short_name": "ניהול מבחנים",
-  "description": "מערכת הדרכה לעובדים — מבנים · בדק בית וייעוץ הנדסי",
+  "name": "My learning",
+  "short_name": "My learning",
+  "description": "מערכת הדרכה לעובדים",
   "start_url": "./admin.html",
   "scope": "./",
   "display": "standalone",

@@ -33,6 +33,7 @@
 | `storage.rules` | כללי האחסון — אותו דבר |
 | `tools/` | תמלול סרטונים ובניית `catalog.json` (רץ בסשן, לא באתר) — ראה `HANDOFF.md` §18 |
 | `HANDOFF.md` | **מסמך האמת המלא** — מבנה נתונים, אבטחה, מלכודות, מצב נוכחי |
+| `mivnim-logo.png` | הלוגו של מבנים לפס העליון (בלי רקע). שם האפליקציה: My learning |
 | `logo.png`, `.nojekyll`, `manifest.json`, `sw.js`, `icon-*.png` | לוגו, PWA, מניעת עיבוד של GitHub |
 
 ## איך מריצים ומפרסמים
